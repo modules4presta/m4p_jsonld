@@ -4,6 +4,14 @@ All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the module uses
 [semantic versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-04
+
+### Changed
+
+- The description of the organization keeps one value per language and goes out in the language of the page; the
+  configuration form shows a language selector. `upgrade/upgrade-2.2.0.php` gives every language the description stored
+  so far; it adds no table and keeps the other saved settings.
+
 ## [2.1.0] - 2026-11-19
 
 ### Added

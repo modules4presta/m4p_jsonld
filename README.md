@@ -56,7 +56,7 @@ The module overrides no core class and creates no database table.
 |---|---|---|
 | Organization name | `M4P_JSONLD_ORG_NAME` | empty: the shop name |
 | Organization website | `M4P_JSONLD_ORG_URL` | empty: this shop; `@id` is `<website>#organization` |
-| Organization description | `M4P_JSONLD_ORG_DESCRIPTION` | empty: no description |
+| Organization description | `M4P_JSONLD_ORG_DESCRIPTION` | one value per language; empty: no description |
 | Organization logo | `M4P_JSONLD_ORG_LOGO` | empty: the shop logo |
 | Organization profiles (`sameAs`) | `M4P_JSONLD_ORG_SAME_AS` | empty; one address per line |
 | Add the policies to the structured data | `M4PMERCHANTPOLICY_ENABLED` | off |
