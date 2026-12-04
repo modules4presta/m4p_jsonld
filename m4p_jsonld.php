@@ -70,7 +70,7 @@ class M4p_JsonLd extends Module
     {
         $this->name = 'm4p_jsonld';
         $this->tab = 'seo';
-        $this->version = '2.1.0';
+        $this->version = '2.2.0';
         $this->author = 'Modules4Presta';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -90,7 +90,7 @@ class M4p_JsonLd extends Module
     public function install(): bool
     {
         foreach ($this->getDefaults() as $key => $value) {
-            Configuration::updateValue($key, $value);
+            Configuration::updateValue($key, $key === self::CONFIG_ORG_DESCRIPTION ? array_fill_keys(Language::getIDs(false), $value) : $value);
         }
 
         return parent::install() && $this->registerHook('actionFrontControllerSetVariables');
@@ -145,7 +145,7 @@ class M4p_JsonLd extends Module
         if ($url !== '') {
             $identity['url'] = $url;
         }
-        $description = trim((string) Configuration::get(self::CONFIG_ORG_DESCRIPTION));
+        $description = trim((string) Configuration::get(self::CONFIG_ORG_DESCRIPTION, (int) $this->context->language->id));
         if ($description !== '') {
             $identity['description'] = $description;
         }
@@ -332,7 +332,10 @@ class M4p_JsonLd extends Module
         if ($values[self::CONFIG_ORG_URL] !== '' && !Validate::isAbsoluteUrl($values[self::CONFIG_ORG_URL])) {
             $errors[self::CONFIG_ORG_URL] = $this->trans('Enter the website address with https://, e.g. https://example.com.', [], 'Modules.M4pjsonld.Admin');
         }
-        $values[self::CONFIG_ORG_DESCRIPTION] = trim(strip_tags((string) Tools::getValue(self::CONFIG_ORG_DESCRIPTION)));
+        $values[self::CONFIG_ORG_DESCRIPTION] = [];
+        foreach (Language::getIDs(false) as $idLang) {
+            $values[self::CONFIG_ORG_DESCRIPTION][(int) $idLang] = trim(strip_tags((string) Tools::getValue(self::CONFIG_ORG_DESCRIPTION . '_' . $idLang)));
+        }
         $values[self::CONFIG_ORG_LOGO] = trim((string) Tools::getValue(self::CONFIG_ORG_LOGO));
         if ($values[self::CONFIG_ORG_LOGO] !== '' && !Validate::isAbsoluteUrl($values[self::CONFIG_ORG_LOGO])) {
             $errors[self::CONFIG_ORG_LOGO] = $this->trans('Enter the full logo address, starting with https://.', [], 'Modules.M4pjsonld.Admin');
@@ -452,7 +455,7 @@ class M4p_JsonLd extends Module
             'input' => [
                 ['type' => 'text', 'name' => self::CONFIG_ORG_NAME, 'label' => $this->trans('Name', [], 'Modules.M4pjsonld.Admin'), 'desc' => $this->trans('Empty: the shop name.', [], 'Modules.M4pjsonld.Admin')],
                 ['type' => 'text', 'name' => self::CONFIG_ORG_URL, 'label' => $this->trans('Website', [], 'Modules.M4pjsonld.Admin'), 'desc' => $this->trans('The main website of the organization. Use the same address on every site of the organization, so search engines treat them as one. Empty: this shop.', [], 'Modules.M4pjsonld.Admin')],
-                ['type' => 'textarea', 'name' => self::CONFIG_ORG_DESCRIPTION, 'label' => $this->trans('Description', [], 'Modules.M4pjsonld.Admin'), 'rows' => 3, 'desc' => $this->trans('One or two sentences: what the organization does. Use the same text on every site of the organization. Empty: no description.', [], 'Modules.M4pjsonld.Admin')],
+                ['type' => 'textarea', 'name' => self::CONFIG_ORG_DESCRIPTION, 'lang' => true, 'label' => $this->trans('Description', [], 'Modules.M4pjsonld.Admin'), 'rows' => 3, 'desc' => $this->trans('One or two sentences: what the organization does. Use the same text on every site of the organization. Empty: no description.', [], 'Modules.M4pjsonld.Admin')],
                 ['type' => 'text', 'name' => self::CONFIG_ORG_LOGO, 'label' => $this->trans('Logo', [], 'Modules.M4pjsonld.Admin'), 'desc' => $this->trans('Full address of the logo file (PNG, JPG, WEBP or SVG), the same as on the organization\'s website. Empty: the shop logo.', [], 'Modules.M4pjsonld.Admin')],
                 ['type' => 'textarea', 'name' => self::CONFIG_ORG_SAME_AS, 'label' => $this->trans('Profiles', [], 'Modules.M4pjsonld.Admin'), 'rows' => 4, 'desc' => $this->trans('One address per line: GitHub, LinkedIn, Facebook, the company register.', [], 'Modules.M4pjsonld.Admin')],
             ],
@@ -511,6 +514,13 @@ class M4p_JsonLd extends Module
         foreach (array_keys($this->getDefaults()) as $key) {
             $fields[$key] = Tools::getValue($key, Configuration::get($key));
         }
+        $fields[self::CONFIG_ORG_DESCRIPTION] = [];
+        foreach (Language::getIDs(false) as $idLang) {
+            $fields[self::CONFIG_ORG_DESCRIPTION][(int) $idLang] = Tools::getValue(
+                self::CONFIG_ORG_DESCRIPTION . '_' . $idLang,
+                Configuration::get(self::CONFIG_ORG_DESCRIPTION, (int) $idLang)
+            );
+        }
         $fields[self::CONFIG_RETURN_COUNTRIES . '[]'] = Tools::isSubmit('submitM4pJsonLd')
             ? array_map('intval', (array) Tools::getValue(self::CONFIG_RETURN_COUNTRIES, []))
             : $this->getReturnCountryIds();
@@ -522,6 +532,8 @@ class M4p_JsonLd extends Module
         $helper->currentIndex = AdminController::$currentIndex . '&configure=' . $this->name;
         $helper->submit_action = 'submitM4pJsonLd';
         $helper->default_form_language = (int) Configuration::get('PS_LANG_DEFAULT');
+        $helper->allow_employee_form_lang = (int) Configuration::get('PS_BO_ALLOW_EMPLOYEE_FORM_LANG');
+        $helper->languages = $this->context->controller->getLanguages();
         $helper->tpl_vars = ['fields_value' => $fields];
 
         return $helper->generateForm([$organizationForm, $returnsForm, $shippingForm]);
